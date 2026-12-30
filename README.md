@@ -1,4 +1,4 @@
-# primacy-baileys
+# @supreme_prime/primacy-baileys
 
 PRIMACY WhatsApp socket library by **Karl Brahm**, built on
 [`@whiskeysockets/baileys`](https://github.com/WhiskeySockets/Baileys) **7.3.1**
@@ -9,7 +9,7 @@ Baileys version so updates are deliberate, not surprise breakage.
 ## Install
 
 ```bash
-npm install primacy-baileys @whiskeysockets/baileys
+npm install @supreme_prime/primacy-baileys @whiskeysockets/baileys
 ```
 
 Until it is published to npm, install from GitHub:
@@ -21,7 +21,7 @@ npm install github:Karl-tech665/PRIMACY-BAILEYS
 ## Quick start
 
 ```js
-const { makeWASocket, useMultiFileAuthState } = require('primacy-baileys');
+const { makeWASocket, useMultiFileAuthState } = require('@supreme_prime/primacy-baileys');
 
 const { state, saveCreds } = await useMultiFileAuthState('./auth');
 const sock = makeWASocket({
@@ -38,7 +38,7 @@ codes, groups, etc. Pass any normal Baileys config to `makeWASocket`.
 ## PRIMACY helpers
 
 Bound on the socket as `sock.primacy`, or import them directly:
-`const { sendSticker, react } = require('primacy-baileys')`.
+`const { sendSticker, react } = require('@supreme_prime/primacy-baileys')`.
 
 ```js
 // Sticker (Buffer, file path, or URL)
@@ -96,7 +96,7 @@ MIT. Built on Baileys (MIT, WhiskeySockets). Not affiliated with WhatsApp/Meta.
 - **Version 0.1.0 — early.** Helpers are mock-tested, not live-proven on every
   WhatsApp client/account type.
 - **Peer dependency:** install `@whiskeysockets/baileys` yourself
-  (`npm install primacy-baileys @whiskeysockets/baileys @whiskeysockets/baileys`). Node >= 20.
+  (`npm install @supreme_prime/primacy-baileys @whiskeysockets/baileys`). Node >= 20.
 - **View-once capture is OFF by default.** Enable only with
   `primacy: { viewOnceCapture: true }` or `sock.primacy.attachViewOnceCapture()`.
   Cache is bounded (entries, total bytes, per-entry bytes, TTL); call

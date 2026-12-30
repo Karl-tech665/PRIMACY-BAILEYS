@@ -19,7 +19,7 @@ test('exports makeWASocket + helpers', () => {
   assert.strictEqual(typeof pkg.makeWASocket, 'function');
   for (const name of ['sendSticker','react','setGroupWallpaper','resetGroupWallpaper','sendGroupStatus','attachViewOnceCapture'])
     assert.strictEqual(typeof pkg[name], 'function', name);
-  assert.strictEqual(require('../package.json').name, 'primacy-baileys');
+  assert.strictEqual(require('../package.json').name, '@supreme_prime/primacy-baileys');
   assert.ok(require('../package.json').peerDependencies['@whiskeysockets/baileys']);
 });
 
