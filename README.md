@@ -9,7 +9,7 @@ Baileys version so updates are deliberate, not surprise breakage.
 ## Install
 
 ```bash
-npm install primacy-baileys
+npm install primacy-baileys @whiskeysockets/baileys
 ```
 
 Until it is published to npm, install from GitHub:
@@ -26,7 +26,8 @@ const { makeWASocket, useMultiFileAuthState } = require('primacy-baileys');
 const { state, saveCreds } = await useMultiFileAuthState('./auth');
 const sock = makeWASocket({
   auth: state,
-  primacy: { viewOnceCapture: true } // capture media buffers at arrival
+  // view-once capture is OFF by default; opt in:
+  primacy: { viewOnceCapture: true }
 });
 sock.ev.on('creds.update', saveCreds);
 ```
@@ -89,3 +90,25 @@ per-account; an ack does not prove every phone applied it.
 ## License
 
 MIT. Built on Baileys (MIT, WhiskeySockets). Not affiliated with WhatsApp/Meta.
+
+## Limitations (read before publishing/using)
+
+- **Version 0.1.0 — early.** Helpers are mock-tested, not live-proven on every
+  WhatsApp client/account type.
+- **Peer dependency:** install `@whiskeysockets/baileys` yourself
+  (`npm install primacy-baileys @whiskeysockets/baileys @whiskeysockets/baileys`). Node >= 20.
+- **View-once capture is OFF by default.** Enable only with
+  `primacy: { viewOnceCapture: true }` or `sock.primacy.attachViewOnceCapture()`.
+  Cache is bounded (entries, total bytes, per-entry bytes, TTL); call
+  `sock.primacy.dispose()` on shutdown/reconnect to detach and clear it.
+  Stripped-at-arrival media (no URL/directPath/mediaKey) cannot be recovered.
+- **Wallpaper / group status** depend on WhatsApp client rollout. An ack does
+  not prove phones applied it. Pass `{ requireSupported: true }` to throw
+  `UnsupportedError` instead of attempting when support cannot be verified,
+  or set `sock.primacyCapabilities = { chatTheme: false, groupStatus: false }`.
+- **Stickers** must be WebP and are size-capped (default 2 MB); downloads and
+  sends are time-bounded. Temp files passed with `{ tempPath }` /
+  `{ cleanupTemp: true }` are deleted after sending.
+- **Reactions:** `react(jid, key, '')` or `removeReaction(jid, key)` removes.
+- Not affiliated with WhatsApp/Meta. Respect WhatsApp terms; view-once capture
+  is for your own account/bot operations.

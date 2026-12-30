@@ -20,12 +20,12 @@ test('exports makeWASocket + helpers', () => {
   for (const name of ['sendSticker','react','setGroupWallpaper','resetGroupWallpaper','sendGroupStatus','attachViewOnceCapture'])
     assert.strictEqual(typeof pkg[name], 'function', name);
   assert.strictEqual(require('../package.json').name, 'primacy-baileys');
-  assert.strictEqual(require('../package.json').dependencies['@whiskeysockets/baileys'], '7.3.1');
+  assert.ok(require('../package.json').peerDependencies['@whiskeysockets/baileys']);
 });
 
 test('sticker + reaction', async () => {
   const sock = mockSock();
-  await h.sendSticker(sock, '123@g.us', Buffer.from('webp'));
+  await h.sendSticker(sock, '123@g.us', Buffer.concat([Buffer.from('RIFFxxxxWEBP'), Buffer.from('x')]));
   assert.ok(Buffer.isBuffer(sock.sent[0].content.sticker));
   await h.react(sock, '123@g.us', { id: 'ABC', remoteJid: '123@g.us' }, '🔥');
   assert.deepStrictEqual(sock.sent[1].content.react.text, '🔥');
@@ -65,4 +65,45 @@ test('view-once capture at arrival, unwrap deviceSent/viewOnceV2', async () => {
   assert.strictEqual(entry.viewOnce, true);
   assert.strictEqual(entry.hasMediaKey, true);
   assert.strictEqual(entry.buffer.toString(), 'img');
+});
+
+test('package: peer dep, version, engines, files', () => {
+  const p = require('../package.json');
+  assert.strictEqual(p.version, '0.1.0');
+  assert.ok(p.peerDependencies['@whiskeysockets/baileys']);
+  assert.ok(!p.dependencies);
+  assert.strictEqual(p.engines.node, '>=20');
+  assert.ok(p.files.includes('lib') && p.files.includes('index.js'));
+});
+test('reaction remove + validation + unsupported', async () => {
+  const sock = mockSock();
+  await h.removeReaction(sock, '123@g.us', { id: 'ABC' });
+  assert.strictEqual(sock.sent[0].content.react.text, '');
+  await assert.rejects(() => h.react(sock, 'bad', { id: 'x' }), /JID/);
+  sock.primacyCapabilities = { chatTheme: false, groupStatus: false };
+  await assert.rejects(() => h.setGroupWallpaper(sock, '123@g.us', Buffer.from('x')),
+    (e) => e.name === 'UnsupportedError' && e.code === 'ERR_PRIMACY_UNSUPPORTED');
+  await assert.rejects(() => h.sendGroupStatus(sock, '123@g.us', { text: 'x' }), /not supported/);
+});
+test('sticker caps + webp validation', async () => {
+  const sock = mockSock();
+  const webp = Buffer.concat([Buffer.from('RIFFxxxxWEBP'), Buffer.from('data')]);
+  await h.sendSticker(sock, '123@g.us', webp);
+  await assert.rejects(() => h.sendSticker(sock, '123@g.us', Buffer.from('notwebp')), /WebP/);
+  await assert.rejects(() => h.sendSticker(sock, '123@g.us', webp, { maxBytes: 4 }), /maxBytes/);
+});
+test('vv capture bounded + dispose/detach', async () => {
+  const sock = mockSock(); let off = null;
+  sock.ev.off = (name, fn) => { off = [name, fn]; };
+  const cap = h.attachViewOnceCapture(sock, { max: 1, download: async () => Buffer.from('img') });
+  const mk = (id) => ({ key: { id, remoteJid: '123@g.us' },
+    message: { imageMessage: { url: 'https://x', mediaKey: Buffer.from('k') } } });
+  await sock.listeners['messages.upsert']({ messages: [mk('A'), mk('B')] });
+  assert.strictEqual(cap.cache.size, 1);
+  assert.strictEqual(cap.get('A'), null);
+  cap.dispose();
+  assert.strictEqual(cap.cache.size, 0);
+  assert.strictEqual(off[0], 'messages.upsert');
+  await sock.listeners['messages.upsert']({ messages: [mk('C')] });
+  assert.strictEqual(cap.cache.size, 0);
 });
