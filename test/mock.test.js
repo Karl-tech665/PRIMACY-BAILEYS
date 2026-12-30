@@ -1,0 +1,68 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const h = require('../lib/helpers');
+const pkg = require('../index');
+
+function mockSock() {
+  const sent = [];
+  const listeners = {};
+  return {
+    sent, listeners,
+    ev: { on: (name, fn) => { listeners[name] = fn; } },
+    sendMessage: async (jid, content, opts) => { sent.push({ jid, content, opts }); return { key: { id: 'OUT1' } }; },
+    groupMetadata: async () => ({ participants: [{ id: '111@s.whatsapp.net' }, { id: '222@s.whatsapp.net' }] })
+  };
+}
+
+test('exports makeWASocket + helpers', () => {
+  assert.strictEqual(typeof pkg.makeWASocket, 'function');
+  for (const name of ['sendSticker','react','setGroupWallpaper','resetGroupWallpaper','sendGroupStatus','attachViewOnceCapture'])
+    assert.strictEqual(typeof pkg[name], 'function', name);
+  assert.strictEqual(require('../package.json').name, 'primacy-baileys');
+  assert.strictEqual(require('../package.json').dependencies['@whiskeysockets/baileys'], '7.3.1');
+});
+
+test('sticker + reaction', async () => {
+  const sock = mockSock();
+  await h.sendSticker(sock, '123@g.us', Buffer.from('webp'));
+  assert.ok(Buffer.isBuffer(sock.sent[0].content.sticker));
+  await h.react(sock, '123@g.us', { id: 'ABC', remoteJid: '123@g.us' }, '🔥');
+  assert.deepStrictEqual(sock.sent[1].content.react.text, '🔥');
+  assert.strictEqual(sock.sent[1].content.react.key.id, 'ABC');
+});
+
+test('wallpaper set + reset', async () => {
+  const sock = mockSock();
+  await h.setGroupWallpaper(sock, '123@g.us', Buffer.from('jpg'));
+  assert.strictEqual(sock.sent[0].content.chatTheme.wallpaper.type, 'custom');
+  assert.ok(Buffer.isBuffer(sock.sent[0].content.chatTheme.wallpaper.image));
+  await h.resetGroupWallpaper(sock, '123@g.us');
+  assert.strictEqual(sock.sent[1].content.chatTheme, false);
+});
+
+test('group status audience from metadata', async () => {
+  const sock = mockSock();
+  await h.sendGroupStatus(sock, '123@g.us', { text: 'hi' });
+  assert.strictEqual(sock.sent[0].opts.groupStatus, true);
+  assert.deepStrictEqual(sock.sent[0].opts.statusJidList, ['111@s.whatsapp.net', '222@s.whatsapp.net']);
+  await assert.rejects(() => h.sendGroupStatus(sock, '111@s.whatsapp.net', { text: 'x' }), /group JID/);
+});
+
+test('view-once capture at arrival, unwrap deviceSent/viewOnceV2', async () => {
+  const sock = mockSock();
+  const capture = h.attachViewOnceCapture(sock, { download: async () => Buffer.from('img') });
+  const msg = {
+    key: { id: 'VO1', remoteJid: '123@g.us', participant: '111@s.whatsapp.net', fromMe: false },
+    message: { deviceSentMessage: { message: { viewOnceMessageV2: { message: {
+      imageMessage: { url: 'https://x', directPath: '/v/x', mediaKey: Buffer.from('k'), viewOnce: true }
+    } } } } }
+  };
+  assert.strictEqual(h.isViewOnce(msg.message), true);
+  await sock.listeners['messages.upsert']({ messages: [msg] });
+  const entry = capture.get('VO1');
+  assert.ok(entry);
+  assert.strictEqual(entry.viewOnce, true);
+  assert.strictEqual(entry.hasMediaKey, true);
+  assert.strictEqual(entry.buffer.toString(), 'img');
+});

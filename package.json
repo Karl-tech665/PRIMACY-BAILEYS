@@ -1,0 +1,31 @@
+{
+  "author": "Karl Brahm",
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.3.1"
+  },
+  "description": "PRIMACY WhatsApp socket library built on @whiskeysockets/baileys with sticker, reaction, wallpaper, group-status and view-once helpers",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./helpers": "./lib/helpers.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "baileys",
+    "primacy",
+    "bot"
+  ],
+  "license": "MIT",
+  "main": "index.js",
+  "name": "primacy-baileys",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Karl-tech665/PRIMACY-BAILEYS.git"
+  },
+  "scripts": {
+    "test": "node --test test/mock.test.js"
+  },
+  "version": "1.0.0"
+}
