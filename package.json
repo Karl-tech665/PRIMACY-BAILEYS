@@ -1,6 +1,6 @@
 {
   "author": "Karl Brahm",
-  "description": "PRIMACY WhatsApp socket library built on @whiskeysockets/baileys with sticker, reaction, wallpaper, group-status and view-once helpers",
+  "description": "PRIMACY WhatsApp socket library built on @whiskeysockets/baileys 7.4.0 with sticker, reaction, wallpaper/chat-theme, group-status, view-once, form, payment-link and quiz helpers",
   "engines": {
     "node": ">=20"
   },
@@ -24,7 +24,7 @@
   "scripts": {
     "test": "node --test test/mock.test.js"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "files": [
     "index.js",
     "lib",
@@ -32,10 +32,10 @@
     "LICENSE"
   ],
   "peerDependencies": {
-    "@whiskeysockets/baileys": "^7.3.1"
+    "@whiskeysockets/baileys": "^7.4.0"
   },
   "devDependencies": {
-    "@whiskeysockets/baileys": "7.3.1"
+    "@whiskeysockets/baileys": "7.4.0"
   },
   "publishConfig": {
     "access": "public"

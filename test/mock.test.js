@@ -69,7 +69,8 @@ test('view-once capture at arrival, unwrap deviceSent/viewOnceV2', async () => {
 
 test('package: peer dep, version, engines, files', () => {
   const p = require('../package.json');
-  assert.strictEqual(p.version, '0.1.0');
+  assert.strictEqual(p.version, '0.2.0');
+  assert.strictEqual(p.peerDependencies['@whiskeysockets/baileys'], '^7.4.0');
   assert.ok(p.peerDependencies['@whiskeysockets/baileys']);
   assert.ok(!p.dependencies);
   assert.strictEqual(p.engines.node, '>=20');
@@ -106,4 +107,32 @@ test('vv capture bounded + dispose/detach', async () => {
   assert.strictEqual(off[0], 'messages.upsert');
   await sock.listeners['messages.upsert']({ messages: [mk('C')] });
   assert.strictEqual(cap.cache.size, 0);
+});
+
+test('7.4 helpers: theme, form, payment link, quiz, capabilities', async () => {
+  const sock = mockSock();
+  await h.sendChatTheme(sock, '123@g.us', { colorScheme: 'Emerald' });
+  assert.deepStrictEqual(sock.sent[0].content.chatTheme, { colorScheme: 'Emerald' });
+  await h.resetChatTheme(sock, '123@g.us');
+  assert.strictEqual(sock.sent[1].content.chatTheme, false);
+  await h.sendForm(sock, '123@g.us', { button: 'Open', steps: [
+    { type: 'choice', id: 'pick', label: 'Pick one', options: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] }
+  ] }, { body: 'PRIMACY FORM', footer: '> PRIMACY v2.1.2' });
+  assert.strictEqual(sock.sent[2].content.interactive.form.button, 'Open');
+  assert.strictEqual(sock.sent[2].content.interactive.form.steps[0].options.length, 2);
+  await h.sendPaymentLink(sock, '123@g.us', { url: 'https://example.com/pay', total: 5000, currency: 'KES' });
+  const btn = sock.sent[3].content.interactive.nativeFlow.buttons[0];
+  assert.strictEqual(btn.type, 'review_and_pay');
+  assert.deepStrictEqual(btn.methods, [{ type: 'payment_link', url: 'https://example.com/pay' }]);
+  assert.strictEqual(btn.total, 5000);
+  await assert.rejects(() => h.sendPaymentLink(sock, '123@g.us', 'http://insecure.example'), /https/);
+  await h.sendQuiz(sock, '123@g.us', { name: '2+2?', values: ['3', '4'], correctAnswer: '4' });
+  assert.strictEqual(sock.sent[4].content.poll.correctAnswer, '4');
+  assert.strictEqual(sock.sent[4].content.poll.selectableCount, 1);
+  await assert.rejects(() => h.sendQuiz(sock, '123@g.us', { name: 'x', values: ['a', 'b'], correctAnswer: 'c' }), /correctAnswer/);
+  const caps = h.capabilities({ getChatThemeChange: () => {}, openSqliteAuthStore: () => {} });
+  assert.strictEqual(caps.chatTheme, true);
+  assert.strictEqual(caps.sqliteAuthStore, true);
+  assert.strictEqual(caps.postgresAuthStore, false);
+  assert.ok(h.CHAT_THEME_SCHEMES.includes('Emerald'));
 });

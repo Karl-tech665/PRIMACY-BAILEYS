@@ -15,6 +15,12 @@ function makeWASocket(config={}){
     setGroupWallpaper:(jid,image,opts)=>helpers.setGroupWallpaper(sock,jid,image,opts),
     resetGroupWallpaper:(jid,opts)=>helpers.resetGroupWallpaper(sock,jid,opts),
     sendGroupStatus:(jid,content,audience,opts)=>helpers.sendGroupStatus(sock,jid,content,audience,opts),
+    sendChatTheme:(jid,theme,opts)=>helpers.sendChatTheme(sock,jid,theme,opts),
+    resetChatTheme:(jid,opts)=>helpers.resetChatTheme(sock,jid,opts),
+    sendForm:(jid,form,opts)=>helpers.sendForm(sock,jid,form,opts),
+    sendPaymentLink:(jid,link,opts)=>helpers.sendPaymentLink(sock,jid,link,opts),
+    sendQuiz:(jid,quiz,opts)=>helpers.sendQuiz(sock,jid,quiz,opts),
+    capabilities:()=>helpers.capabilities(loadBaileys()),
     // View-once capture is OFF by default; enable explicitly.
     attachViewOnceCapture:(opts={})=>{
       if(capture) capture.dispose();
@@ -36,4 +42,8 @@ module.exports={makeWASocket,default:makeWASocket,loadBaileys,...helpers,
   get useMultiFileAuthState(){return loadBaileys().useMultiFileAuthState;},
   get DisconnectReason(){return loadBaileys().DisconnectReason;},
   get downloadMediaMessage(){return loadBaileys().downloadMediaMessage;},
-  get fetchLatestBaileysVersion(){return loadBaileys().fetchLatestBaileysVersion;}};
+  get fetchLatestBaileysVersion(){return loadBaileys().fetchLatestBaileysVersion;},
+  get openSqliteAuthStore(){return loadBaileys().openSqliteAuthStore;},
+  get openPostgresAuthStore(){return loadBaileys().openPostgresAuthStore;},
+  get getChatThemeChange(){return loadBaileys().getChatThemeChange;},
+  get getInteractiveResponse(){return loadBaileys().getInteractiveResponse;}};

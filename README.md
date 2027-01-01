@@ -1,7 +1,7 @@
 # @supreme_prime/primacy-baileys
 
 PRIMACY WhatsApp socket library by **Karl Brahm**, built on
-[`@whiskeysockets/baileys`](https://github.com/WhiskeySockets/Baileys) **7.3.1**
+[`@whiskeysockets/baileys`](https://github.com/WhiskeySockets/Baileys) **7.4.0**
 with PRIMACY helpers on top. Upstream Baileys does the WhatsApp protocol work;
 this package adds the helpers PRIMACY bots use every day and pins a tested
 Baileys version so updates are deliberate, not surprise breakage.
@@ -56,7 +56,25 @@ await sock.primacy.sendGroupStatus(groupJid, { text: 'Hello group' });
 await sock.primacy.sendGroupStatus(groupJid, { image: buffer, caption: 'Hi' });
 ```
 
-### View-once capture
+#### Baileys 7.4.0 helpers (0.2.0)
+
+```js
+await sock.primacy.sendChatTheme(groupJid, { colorScheme: 'Emerald' });
+await sock.primacy.resetChatTheme(groupJid);
+await sock.primacy.sendForm(jid, { button: 'Open form', steps: [
+  { type: 'choice', id: 'pick', label: 'Pick one',
+    options: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] }
+]});
+await sock.primacy.sendPaymentLink(jid, { url: 'https://example.com/pay', total: 5000, currency: 'KES' });
+await sock.primacy.sendQuiz(groupJid, { name: '2+2?', values: ['3', '4'], correctAnswer: '4' });
+sock.primacy.capabilities(); // { chatTheme, form, paymentButtons, quizPoll, sqliteAuthStore, ... }
+```
+
+Payment-link buttons only open your own payment page; they do not collect
+money. Chat themes/forms render per WhatsApp client rollout — a resolved
+send is not proof every phone showed it.
+
+## View-once capture
 
 WhatsApp strips URL/mediaKey from quoted view-once copies, so media must be
 saved **when it arrives**. Enable capture and read the saved buffer by
@@ -93,7 +111,7 @@ MIT. Built on Baileys (MIT, WhiskeySockets). Not affiliated with WhatsApp/Meta.
 
 ## Limitations (read before publishing/using)
 
-- **Version 0.1.0 — early.** Helpers are mock-tested, not live-proven on every
+- **Version 0.2.0 — early.** Helpers are mock-tested, not live-proven on every
   WhatsApp client/account type.
 - **Peer dependency:** install `@whiskeysockets/baileys` yourself
   (`npm install @supreme_prime/primacy-baileys @whiskeysockets/baileys`). Node >= 20.
