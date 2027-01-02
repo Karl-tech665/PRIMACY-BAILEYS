@@ -74,6 +74,41 @@ Payment-link buttons only open your own payment page; they do not collect
 money. Chat themes/forms render per WhatsApp client rollout — a resolved
 send is not proof every phone showed it.
 
+#### xtag / sxtag — native @all tagging
+
+Tag everyone in a group with WhatsApp's native mention-all: each member
+sees **their own name** tagged, and no member list is shown. This is the
+exact lowercase `@all` token plus `mentionAll: true` — and nothing else.
+Upper-casing the token (`@ALL`) makes it plain text, and adding a hidden
+`mentions` list alongside `mentionAll` is not the native form; both break
+own-name rendering, so these helpers never do either. There is no admin
+check in the library — who may tag is your bot's policy.
+
+```js
+// Text xtag (optional note after the token)
+await sock.primacy.sendXtag(groupJid, 'wake up');   // "@all wake up"
+await sock.primacy.sendXtag(groupJid);              // "@all"
+
+// Sticker xtag: looks like just a sticker, tags everyone
+await sock.primacy.sendSxtag(groupJid, './sticker.webp');
+
+// Set-sticker auto-tag: set one sticker per group; whenever ANY member
+// sends that same sticker there, it is re-sent tagged — no command,
+// no forwarding. OFF by default; enable explicitly:
+const auto = sock.primacy.attachSxtagAuto();
+auto.set(groupJid, quotedStickerMessage); // or a sticker hash
+auto.clear(groupJid);
+// or at socket creation: primacy: { sxtagAuto: true }
+```
+
+Honest limits: the tag lives on the tagged **message**, not in the sticker
+file — saving the sticker to a pack and sending it yourself loses the tag
+(forwarding the tagged message kept it in PRIMACY's live test). With
+auto-tag the member's original sticker still shows, then the tagged copy
+follows; already-tagged copies never re-fire, and a per-group cooldown
+(default 5s) prevents spam loops. Persist `auto.store` yourself if the
+set sticker must survive restarts.
+
 ## View-once capture
 
 WhatsApp strips URL/mediaKey from quoted view-once copies, so media must be

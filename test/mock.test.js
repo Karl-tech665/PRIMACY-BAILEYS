@@ -136,3 +136,66 @@ test('7.4 helpers: theme, form, payment link, quiz, capabilities', async () => {
   assert.strictEqual(caps.postgresAuthStore, false);
   assert.ok(h.CHAT_THEME_SCHEMES.includes('Emerald'));
 });
+
+test('xtag: exact lowercase @all, mentionAll only, no mentions list', async () => {
+  const sock = mockSock();
+  await h.sendXtag(sock, '123@g.us');
+  assert.deepStrictEqual(sock.sent[0].content, { text: '@all', mentionAll: true });
+  await h.sendXtag(sock, '123@g.us', 'hello all');
+  assert.strictEqual(sock.sent[1].content.text, '@all hello all');
+  assert.strictEqual(sock.sent[1].content.mentionAll, true);
+  assert.ok(!('mentions' in sock.sent[1].content));
+  // a caller-supplied token (even upper-case) is normalised, never duplicated
+  await h.sendXtag(sock, '123@g.us', '@ALL wake up');
+  assert.strictEqual(sock.sent[2].content.text, '@all wake up');
+  await assert.rejects(() => h.sendXtag(sock, '111@s.whatsapp.net', 'hi'), /group JID/);
+  assert.strictEqual(typeof pkg.sendXtag, 'function');
+  assert.strictEqual(h.capabilities({}).xtag, true);
+});
+
+test('sxtag: sticker carries mentionAll only', async () => {
+  const sock = mockSock();
+  const webp = Buffer.concat([Buffer.from('RIFFxxxxWEBP'), Buffer.from('data')]);
+  await h.sendSxtag(sock, '123@g.us', webp);
+  assert.ok(Buffer.isBuffer(sock.sent[0].content.sticker));
+  assert.strictEqual(sock.sent[0].content.mentionAll, true);
+  assert.ok(!('mentions' in sock.sent[0].content));
+  await assert.rejects(() => h.sendSxtag(sock, '111@s.whatsapp.net', webp), /group JID/);
+  await assert.rejects(() => h.sendSxtag(sock, '123@g.us', Buffer.from('notwebp')), /WebP/);
+  assert.strictEqual(h.sendStickerXtag, h.sendSxtag);
+});
+
+test('sxtag auto: set sticker re-sent tagged for any member, no loop', async () => {
+  const sock = mockSock();
+  const webp = Buffer.concat([Buffer.from('RIFFxxxxWEBP'), Buffer.from('data')]);
+  const hash = Buffer.from('sticker-hash-1');
+  const auto = h.attachSxtagAuto(sock, { cooldownMs: 0, download: async () => webp });
+  const stickerMsg = (id, extra = {}) => ({
+    key: { id, remoteJid: '123@g.us', participant: '999@s.whatsapp.net', fromMe: false },
+    message: { stickerMessage: { fileSha256: hash, ...extra } }
+  });
+  assert.strictEqual(auto.get('123@g.us'), null);
+  auto.set('123@g.us', stickerMsg('SET1'));
+  assert.strictEqual(auto.get('123@g.us'), hash.toString('base64'));
+  assert.strictEqual(h.stickerHash(stickerMsg('X')), hash.toString('base64'));
+  // non-admin member sends the set sticker -> tagged copy
+  await sock.listeners['messages.upsert']({ messages: [stickerMsg('M1')] });
+  assert.strictEqual(sock.sent.length, 1);
+  assert.strictEqual(sock.sent[0].content.mentionAll, true);
+  assert.ok(Buffer.isBuffer(sock.sent[0].content.sticker));
+  // already-tagged copy never re-fires
+  const tagged = stickerMsg('M2', { contextInfo: { nonJidMentions: 1 } });
+  assert.strictEqual(h.isMentionAll(tagged), true);
+  await sock.listeners['messages.upsert']({ messages: [tagged] });
+  assert.strictEqual(sock.sent.length, 1);
+  // a different sticker does nothing; clear stops it entirely
+  const other = { key: { id: 'M3', remoteJid: '123@g.us' },
+    message: { stickerMessage: { fileSha256: Buffer.from('other') } } };
+  await sock.listeners['messages.upsert']({ messages: [other] });
+  assert.strictEqual(sock.sent.length, 1);
+  assert.strictEqual(auto.clear('123@g.us'), true);
+  await sock.listeners['messages.upsert']({ messages: [stickerMsg('M4')] });
+  assert.strictEqual(sock.sent.length, 1);
+  auto.dispose();
+  assert.strictEqual(auto.disposed, true);
+});
